@@ -1,0 +1,12 @@
+{
+  "name": "warframe-market-maker",
+  "version": "7.0.0",
+  "description": "Terminal em tempo real de Market Making (WTB) para mods maximizados no Warframe Market",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.0"
+  }
+}

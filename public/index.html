@@ -1,0 +1,1332 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Prime Market Maker — Real-Time WTB Terminal</title>
+  <style>
+    :root {
+      /* Paleta Dark Void + Orokin Prime */
+      --void-bg: #08090d;
+      --void-surface: #0f1118;
+      --void-elevated: #161924;
+      --void-hover: #1b202e;
+      --prime-gold: #d4af37;
+      --prime-gold-bright: #f0cf65;
+      --prime-gold-dim: rgba(212, 175, 55, 0.16);
+      --prime-gold-border: rgba(212, 175, 55, 0.28);
+      --prime-ivory: #f3f0e6;
+      --prime-slate: #8d8a80;
+      --void-cyan: #38bdf8;
+      --void-cyan-dim: rgba(56, 189, 248, 0.14);
+
+      /* Estados Operacionais */
+      --top-green: #10b981;
+      --top-green-bright: #34d399;
+      --top-green-row: rgba(16, 185, 129, 0.13);
+      --top-green-border: rgba(16, 185, 129, 0.42);
+      --profit-yellow: #facc15;
+      --profit-yellow-bg: rgba(250, 204, 21, 0.12);
+      --profit-orange: #fb923c;
+      --profit-orange-bg: rgba(251, 146, 60, 0.15);
+      --alert-crimson: #f43f5e;
+      --alert-crimson-bg: rgba(244, 63, 94, 0.16);
+
+      --border-subtle: rgba(255, 255, 255, 0.07);
+      --mono: 'JetBrains Mono', 'Cascadia Code', 'Consolas', monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Inter, system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 50% -10%, rgba(212, 175, 55, 0.09), transparent 45%),
+        var(--void-bg);
+      color: var(--prime-ivory);
+      min-height: 100vh;
+      padding: 18px 20px 36px;
+    }
+
+    .container {
+      max-width: 1460px;
+      margin: 0 auto;
+    }
+
+    /* HEADER MINIMALISTA */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--prime-gold-border);
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .prime-emblem {
+      width: 34px;
+      height: 34px;
+      border: 1.5px solid var(--prime-gold);
+      transform: rotate(45deg);
+      display: grid;
+      place-items: center;
+      background: linear-gradient(135deg, rgba(212, 175, 55, 0.18), transparent);
+      flex-shrink: 0;
+    }
+
+    .prime-emblem span {
+      transform: rotate(-45deg);
+      color: var(--prime-gold-bright);
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.5px;
+    }
+
+    .brand-title h1 {
+      font-size: 17px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      color: var(--prime-ivory);
+    }
+
+    .brand-title h1 strong {
+      color: var(--prime-gold-bright);
+      font-weight: 700;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--prime-slate);
+      margin-top: 2px;
+    }
+
+    .status-controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .live-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      background: var(--void-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      font-size: 12px;
+      color: var(--prime-slate);
+      font-family: var(--mono);
+    }
+
+    .pulse-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--void-cyan);
+      box-shadow: 0 0 8px var(--void-cyan);
+      animation: pulse 1.8s infinite;
+    }
+
+    .pulse-dot.paused {
+      background: var(--prime-slate);
+      box-shadow: none;
+      animation: none;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+
+    .btn {
+      background: var(--void-surface);
+      color: var(--prime-ivory);
+      border: 1px solid var(--border-subtle);
+      padding: 6px 12px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.16s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover {
+      border-color: var(--prime-gold);
+      color: var(--prime-gold-bright);
+    }
+
+    .btn-gold {
+      border-color: var(--prime-gold-border);
+      background: var(--prime-gold-dim);
+      color: var(--prime-gold-bright);
+    }
+
+    /* BARRA DE FILTROS & IGN */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--void-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+    }
+
+    .controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .field {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      color: var(--prime-slate);
+    }
+
+    .field input[type="text"],
+    .field input[type="number"] {
+      background: var(--void-bg);
+      border: 1px solid var(--border-subtle);
+      color: var(--prime-ivory);
+      padding: 5px 9px;
+      border-radius: 5px;
+      font-size: 12.5px;
+      font-family: var(--mono);
+      outline: none;
+      transition: border-color 0.15s;
+    }
+
+    .field input[type="text"] {
+      width: 130px;
+      color: var(--prime-gold-bright);
+      font-weight: 600;
+    }
+
+    .field input[type="number"] {
+      width: 64px;
+      text-align: right;
+    }
+
+    .field input:focus {
+      border-color: var(--prime-gold);
+    }
+
+    .checkbox-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--prime-slate);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-label input {
+      accent-color: var(--prime-gold);
+      cursor: pointer;
+    }
+
+    .summary-counters {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+
+    .counter-chip {
+      color: var(--prime-slate);
+    }
+
+    .counter-chip strong {
+      color: var(--prime-ivory);
+    }
+
+    .counter-chip.green strong {
+      color: var(--top-green-bright);
+    }
+
+    /* ALERTA DE OUTBID */
+    .outbid-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: var(--alert-crimson-bg);
+      border: 1px solid var(--alert-crimson);
+      border-radius: 8px;
+      padding: 10px 14px;
+      margin-bottom: 14px;
+      animation: slideDown 0.2s ease;
+    }
+
+    .outbid-banner.visible {
+      display: flex;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .outbid-text {
+      font-size: 13px;
+      color: #ffe4e6;
+      line-height: 1.4;
+    }
+
+    .outbid-text strong {
+      color: #fff;
+    }
+
+    /* TABELA ESTILO BOLSA DE VALORES */
+    .table-wrap {
+      background: var(--void-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    thead th {
+      background: rgba(212, 175, 55, 0.05);
+      color: var(--prime-gold);
+      font-weight: 600;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.65px;
+      padding: 11px 12px;
+      text-align: right;
+      border-bottom: 1px solid var(--prime-gold-border);
+      white-space: nowrap;
+    }
+
+    thead th:first-child {
+      text-align: left;
+      padding-left: 16px;
+    }
+
+    thead th:last-child {
+      padding-right: 16px;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border-subtle);
+      transition: background-color 0.2s ease;
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: var(--void-hover);
+    }
+
+    /* LINHA VERDE QUANDO USUÁRIO É #1 NO WTB */
+    tbody tr.user-is-top {
+      background: var(--top-green-row);
+      box-shadow: inset 3px 0 0 var(--top-green-bright);
+    }
+
+    tbody tr.user-is-top:hover {
+      background: rgba(16, 185, 129, 0.19);
+    }
+
+    /* FLASH DE OUTBID */
+    tbody tr.outbid-flash {
+      animation: rowOutbid 1.4s ease;
+    }
+
+    @keyframes rowOutbid {
+      0%, 100% { background-color: transparent; }
+      30% { background-color: rgba(244, 63, 94, 0.28); }
+    }
+
+    td {
+      padding: 10px 12px;
+      text-align: right;
+      vertical-align: middle;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+
+    td:first-child {
+      text-align: left;
+      padding-left: 16px;
+    }
+
+    td:last-child {
+      padding-right: 16px;
+    }
+
+    .mono {
+      font-family: var(--mono);
+    }
+
+    /* CÉLULA DO MOD + LINKS */
+    .mod-cell {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-width: 265px;
+    }
+
+    .mod-title-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .mod-name {
+      font-weight: 600;
+      color: var(--prime-ivory);
+      font-size: 13.5px;
+    }
+
+    .rank-badge {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: var(--prime-gold-dim);
+      color: var(--prime-gold-bright);
+      border: 1px solid var(--prime-gold-border);
+    }
+
+    .top-owner-badge {
+      font-family: var(--mono);
+      font-size: 10px;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: rgba(16, 185, 129, 0.22);
+      color: var(--top-green-bright);
+      border: 1px solid var(--top-green-border);
+      letter-spacing: 0.4px;
+    }
+
+    .mod-links {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .link-chip {
+      font-size: 11px;
+      padding: 3px 7px;
+      border-radius: 4px;
+      text-decoration: none;
+      border: 1px solid var(--border-subtle);
+      background: var(--void-bg);
+      color: var(--prime-slate);
+      cursor: pointer;
+      transition: all 0.15s;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .link-chip:hover {
+      border-color: var(--prime-gold);
+      color: var(--prime-gold-bright);
+    }
+
+    .link-chip.chart-link:hover {
+      border-color: var(--void-cyan);
+      color: var(--void-cyan);
+    }
+
+    .sub-info {
+      display: block;
+      font-size: 10.5px;
+      color: var(--prime-slate);
+      margin-top: 2px;
+    }
+
+    .strong-bid-val {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--prime-gold-bright);
+    }
+
+    tbody tr.user-is-top .strong-bid-val {
+      color: var(--top-green-bright);
+    }
+
+    /* COLUNA EXCLUSIVA DE LUCRO LÍQUIDO */
+    .profit-pill {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: flex-end;
+      padding: 4px 10px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 13.5px;
+      min-width: 82px;
+      border: 1px solid transparent;
+    }
+
+    /* 15p a 20p -> AMARELO */
+    .profit-yellow {
+      color: var(--profit-yellow);
+      background: var(--profit-yellow-bg);
+      border-color: rgba(250, 204, 21, 0.35);
+    }
+
+    /* 21p+ -> LARANJA */
+    .profit-orange {
+      color: var(--profit-orange);
+      background: var(--profit-orange-bg);
+      border-color: rgba(251, 146, 60, 0.42);
+    }
+
+    .profit-muted {
+      color: var(--prime-slate);
+      background: rgba(255, 255, 255, 0.03);
+      border-color: var(--border-subtle);
+    }
+
+    .profit-pill small {
+      font-size: 9.5px;
+      font-weight: 400;
+      opacity: 0.85;
+    }
+
+    /* TICK FLASH DE BOLSA */
+    @keyframes tickFlash {
+      0% { background-color: rgba(212, 175, 55, 0.25); }
+      100% { background-color: transparent; }
+    }
+
+    .cell-updated {
+      animation: tickFlash 0.85s ease-out;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 42px 20px;
+      color: var(--prime-slate);
+      font-size: 13px;
+    }
+
+    /* POPUP MODAL DO GRÁFICO DIÁRIO EM COLUNAS */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 5, 8, 0.82);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-card {
+      background: var(--void-surface);
+      border: 1px solid var(--prime-gold-border);
+      border-radius: 10px;
+      width: 100%;
+      max-width: 640px;
+      padding: 20px 22px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      animation: modalIn 0.16s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      margin-bottom: 16px;
+    }
+
+    .modal-title h2 {
+      font-size: 16px;
+      color: var(--prime-ivory);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .modal-title p {
+      font-size: 12px;
+      color: var(--prime-slate);
+      margin-top: 4px;
+    }
+
+    .modal-close {
+      background: var(--void-bg);
+      border: 1px solid var(--border-subtle);
+      color: var(--prime-slate);
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      font-size: 18px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .modal-close:hover {
+      border-color: var(--prime-gold);
+      color: var(--prime-ivory);
+    }
+
+    .modal-kpis {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-box {
+      background: var(--void-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 9px 11px;
+    }
+
+    .kpi-box span {
+      display: block;
+      font-size: 10.5px;
+      color: var(--prime-slate);
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+    }
+
+    .kpi-box strong {
+      display: block;
+      font-family: var(--mono);
+      font-size: 14px;
+      color: var(--prime-gold-bright);
+      margin-top: 3px;
+    }
+
+    /* GRÁFICO DE COLUNAS POR DIA */
+    .chart-box {
+      background: var(--void-bg);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 18px 14px 12px;
+    }
+
+    .columns-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 10px;
+      height: 210px;
+      align-items: end;
+      padding-top: 22px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .col-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      height: 100%;
+      justify-content: flex-end;
+    }
+
+    .col-val {
+      font-family: var(--mono);
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--prime-gold-bright);
+      margin-bottom: 5px;
+    }
+
+    .col-bar {
+      width: 100%;
+      max-width: 42px;
+      min-height: 6px;
+      border-radius: 4px 4px 0 0;
+      background: linear-gradient(180deg, var(--prime-gold-bright) 0%, rgba(212, 175, 55, 0.35) 100%);
+      border: 1px solid var(--prime-gold);
+      border-bottom: none;
+      transition: height 0.25s ease, filter 0.15s;
+    }
+
+    .col-item:hover .col-bar {
+      filter: brightness(1.18);
+    }
+
+    .col-meta {
+      text-align: center;
+      padding-top: 7px;
+    }
+
+    .col-date {
+      display: block;
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--prime-ivory);
+    }
+
+    .col-vol {
+      display: block;
+      font-family: var(--mono);
+      font-size: 10px;
+      color: var(--prime-slate);
+      margin-top: 2px;
+    }
+
+    .modal-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 14px;
+      font-size: 11.5px;
+      color: var(--prime-slate);
+    }
+
+    .modal-footer a {
+      color: var(--void-cyan);
+      text-decoration: none;
+      font-weight: 600;
+    }
+
+    .modal-footer a:hover {
+      text-decoration: underline;
+    }
+
+    @media (max-width: 720px) {
+      .modal-kpis {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="brand">
+        <div class="prime-emblem"><span>PM</span></div>
+        <div class="brand-title">
+          <h1>PRIME <strong>MARKET MAKER</strong></h1>
+          <div class="brand-sub">Mesa WTB em Tempo Real • Mods Maximizados • Alerta Automático de Outbid</div>
+        </div>
+      </div>
+
+      <div class="status-controls">
+        <div class="live-pill">
+          <span class="pulse-dot" id="pulseDot"></span>
+          <span id="scanStatus">Iniciando varredura...</span>
+        </div>
+        <button class="btn" id="btnSound" title="Ativar/Desativar alarme sonoro">Som: ON</button>
+        <button class="btn btn-gold" id="btnToggleScan">Pausar</button>
+      </div>
+    </header>
+
+    <div class="toolbar">
+      <div class="controls-group">
+        <label class="field">
+          <span>IGN:</span>
+          <input type="text" id="inputIgn" value="SkyVeeH2" spellcheck="false" />
+        </label>
+
+        <label class="field">
+          <span>Lucro Mín.:</span>
+          <input type="number" id="inputMinProfit" value="15" min="1" max="200" />
+          <span>p</span>
+        </label>
+
+        <label class="field">
+          <span>Giro Mín. (7d):</span>
+          <input type="number" id="inputMinVol" value="30" min="0" max="500" />
+          <span>un.</span>
+        </label>
+
+        <label class="field">
+          <span>Valor Mín.:</span>
+          <input type="number" id="inputMinPrice" value="30" min="1" max="500" />
+          <span>p</span>
+        </label>
+
+        <label class="checkbox-label">
+          <input type="checkbox" id="chkShowAll" />
+          <span>Exibir todos os 34 mods</span>
+        </label>
+      </div>
+
+      <div class="summary-counters">
+        <span class="counter-chip green">No Topo (Verde): <strong id="countGreen">0</strong></span>
+        <span class="counter-chip">Oportunidades: <strong id="countVisible">0</strong>/<span id="countLoaded">0</span></span>
+      </div>
+    </div>
+
+    <div class="outbid-banner" id="outbidBanner">
+      <div class="outbid-text" id="outbidMessage"></div>
+      <button class="btn" id="btnDismissAlert">Dispensar</button>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Mod (Rank Máx)</th>
+            <th>Giro (7d)</th>
+            <th>Média Venda (7d)</th>
+            <th>Última Venda</th>
+            <th>Média WTB (7d)</th>
+            <th>Maior WTB Agora</th>
+            <th>Lance Forte (+5p)</th>
+            <th>Lucro Líq. Est.</th>
+          </tr>
+        </thead>
+        <tbody id="marketBody">
+          <tr>
+            <td colspan="8" class="empty-state">Conectando ao livro de ordens do Warframe Market...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- POPUP DO GRÁFICO DIÁRIO EM COLUNAS -->
+  <div class="modal-backdrop" id="historyModal" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div class="modal-title">
+          <h2 id="modalModName">Mod</h2>
+          <p id="modalModSub">Preço médio diário (platina) nos últimos 7 dias</p>
+        </div>
+        <button class="modal-close" id="btnCloseModal" aria-label="Fechar">&times;</button>
+      </div>
+
+      <div class="modal-kpis">
+        <div class="kpi-box">
+          <span>Giro 7 Dias</span>
+          <strong id="kpiVol7d">-</strong>
+        </div>
+        <div class="kpi-box">
+          <span>Média Venda 7d</span>
+          <strong id="kpiAvgSale">-</strong>
+        </div>
+        <div class="kpi-box">
+          <span>Média WTB 7d</span>
+          <strong id="kpiAvgWtb">-</strong>
+        </div>
+        <div class="kpi-box">
+          <span>Mín / Máx (7d)</span>
+          <strong id="kpiRange">-</strong>
+        </div>
+      </div>
+
+      <div class="chart-box">
+        <div class="columns-grid" id="dailyColumnsGrid"></div>
+      </div>
+
+      <div class="modal-footer">
+        <span>Colunas representam a média diária de vendas fechadas (Rank Máximo).</span>
+        <a id="modalMarketLink" href="#" target="_blank" rel="noopener noreferrer">Abrir no Warframe Market &nearr;</a>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Lista calibrada de 34 mods maximizados (Base/Progressão, Steel Path, Primed e todos os 5 Archon)
+    const WATCHLIST = [
+      // Base & Progressão (12)
+      { slug: 'blind_rage', name: 'Blind Rage', rank: 10 },
+      { slug: 'transient_fortitude', name: 'Transient Fortitude', rank: 10 },
+      { slug: 'narrow_minded', name: 'Narrow Minded', rank: 10 },
+      { slug: 'overextended', name: 'Overextended', rank: 5 },
+      { slug: 'fleeting_expertise', name: 'Fleeting Expertise', rank: 5 },
+      { slug: 'equilibrium', name: 'Equilibrium', rank: 10 },
+      { slug: 'adaptation', name: 'Adaptation', rank: 10 },
+      { slug: 'rolling_guard', name: 'Rolling Guard', rank: 10 },
+      { slug: 'growing_power', name: 'Growing Power', rank: 5 },
+      { slug: 'brief_respite', name: 'Brief Respite', rank: 5 },
+      { slug: 'blood_rush', name: 'Blood Rush', rank: 10 },
+      { slug: 'bite', name: 'Bite', rank: 10 },
+
+      // Late-Game & Armas Steel Path (9)
+      { slug: 'galvanized_chamber', name: 'Galvanized Chamber', rank: 10 },
+      { slug: 'galvanized_diffusion', name: 'Galvanized Diffusion', rank: 10 },
+      { slug: 'galvanized_hell', name: 'Galvanized Hell', rank: 10 },
+      { slug: 'galvanized_aptitude', name: 'Galvanized Aptitude', rank: 10 },
+      { slug: 'galvanized_shot', name: 'Galvanized Shot', rank: 10 },
+      { slug: 'galvanized_savvy', name: 'Galvanized Savvy', rank: 10 },
+      { slug: 'galvanized_scope', name: 'Galvanized Scope', rank: 10 },
+      { slug: 'hammer_shot', name: 'Hammer Shot', rank: 3 },
+      { slug: 'blaze', name: 'Blaze', rank: 3 },
+
+      // Primed Essenciais (8)
+      { slug: 'primed_continuity', name: 'Primed Continuity', rank: 10 },
+      { slug: 'primed_flow', name: 'Primed Flow', rank: 10 },
+      { slug: 'primed_target_cracker', name: 'Primed Target Cracker', rank: 10 },
+      { slug: 'primed_pistol_gambit', name: 'Primed Pistol Gambit', rank: 10 },
+      { slug: 'primed_ravage', name: 'Primed Ravage', rank: 10 },
+      { slug: 'primed_point_blank', name: 'Primed Point Blank', rank: 10 },
+      { slug: 'primed_reach', name: 'Primed Reach', rank: 10 },
+      { slug: 'primed_pressure_point', name: 'Primed Pressure Point', rank: 10 },
+
+      // Família Archon Completa (5)
+      { slug: 'archon_vitality', name: 'Archon Vitality', rank: 10 },
+      { slug: 'archon_continuity', name: 'Archon Continuity', rank: 10 },
+      { slug: 'archon_flow', name: 'Archon Flow', rank: 10 },
+      { slug: 'archon_intensify', name: 'Archon Intensify', rank: 10 },
+      { slug: 'archon_stretch', name: 'Archon Stretch', rank: 10 }
+    ];
+
+    const state = {
+      items: new Map(), // slug -> dados processados
+      greenSlugs: new Set(), // mods onde o IGN do usuário está em #1 no WTB
+      outbidSlugs: new Set(),
+      scanning: true,
+      soundEnabled: true,
+      normalCursor: 0,
+      greenCursor: 0,
+      ticksSinceGreenCheck: 0,
+      audioCtx: null
+    };
+
+    // Persistência local de configurações
+    const inputIgn = document.getElementById('inputIgn');
+    const inputMinProfit = document.getElementById('inputMinProfit');
+    const inputMinVol = document.getElementById('inputMinVol');
+    const inputMinPrice = document.getElementById('inputMinPrice');
+    const chkShowAll = document.getElementById('chkShowAll');
+
+    function loadPrefs() {
+      const savedIgn = localStorage.getItem('wf_mm_ign');
+      const savedProfit = localStorage.getItem('wf_mm_min_profit');
+      const savedVol = localStorage.getItem('wf_mm_min_vol');
+      const savedPrice = localStorage.getItem('wf_mm_min_price');
+
+      if (savedIgn) inputIgn.value = savedIgn;
+      if (savedProfit) inputMinProfit.value = savedProfit;
+      if (savedVol) inputMinVol.value = savedVol;
+      if (savedPrice) inputMinPrice.value = savedPrice;
+    }
+
+    function savePrefs() {
+      localStorage.setItem('wf_mm_ign', inputIgn.value.trim());
+      localStorage.setItem('wf_mm_min_profit', inputMinProfit.value);
+      localStorage.setItem('wf_mm_min_vol', inputMinVol.value);
+      localStorage.setItem('wf_mm_min_price', inputMinPrice.value);
+    }
+
+    loadPrefs();
+
+    // Alarme sonoro Web Audio API (sem arquivos externos)
+    function playOutbidAlarm() {
+      if (!state.soundEnabled) return;
+      try {
+        if (!state.audioCtx) {
+          state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        const ctx = state.audioCtx;
+        if (ctx.state === 'suspended') ctx.resume();
+
+        const now = ctx.currentTime;
+        [880, 659.25, 987.77].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.13);
+          gain.gain.setValueAtTime(0.16, now + i * 0.13);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.13 + 0.12);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.13);
+          osc.stop(now + i * 0.13 + 0.13);
+        });
+      } catch (_) {}
+    }
+
+    function showOutbidAlert(item, newTopBuyer, newTopBid) {
+      const minProfit = Number(inputMinProfit.value) || 15;
+      const nextStrongBid = newTopBid + 5;
+      const nextProfit = item.estResale - nextStrongBid;
+      const viability = nextProfit >= minProfit
+        ? `Ainda cabe cobrir para <strong>${nextStrongBid}p</strong> (lucro est. <strong>+${nextProfit}p</strong>).`
+        : `Cobrir para ${nextStrongBid}p deixaria lucro de +${nextProfit}p (abaixo da sua meta de ${minProfit}p).`;
+
+      const banner = document.getElementById('outbidBanner');
+      const msg = document.getElementById('outbidMessage');
+      msg.innerHTML = `<strong>LANCE COBERTO (OUTBID):</strong> <strong>${item.name} [R${item.rank}]</strong> — <strong>${newTopBuyer}</strong> assumiu o topo com <strong>${newTopBid}p</strong>. ${viability}`;
+      banner.classList.add('visible');
+
+      state.outbidSlugs.add(item.slug);
+      setTimeout(() => state.outbidSlugs.delete(item.slug), 2200);
+      playOutbidAlarm();
+    }
+
+    document.getElementById('btnDismissAlert').addEventListener('click', () => {
+      document.getElementById('outbidBanner').classList.remove('visible');
+    });
+
+    document.getElementById('btnSound').addEventListener('click', (e) => {
+      state.soundEnabled = !state.soundEnabled;
+      e.target.textContent = `Som: ${state.soundEnabled ? 'ON' : 'OFF'}`;
+      if (state.soundEnabled) playOutbidAlarm();
+    });
+
+    document.getElementById('btnToggleScan').addEventListener('click', (e) => {
+      state.scanning = !state.scanning;
+      e.target.textContent = state.scanning ? 'Pausar' : 'Retomar';
+      document.getElementById('pulseDot').classList.toggle('paused', !state.scanning);
+      if (state.scanning) {
+        runScannerLoop();
+      } else {
+        document.getElementById('scanStatus').textContent = 'Varredura pausada';
+      }
+    });
+
+    [inputIgn, inputMinProfit, inputMinVol, inputMinPrice, chkShowAll].forEach((el) => {
+      el.addEventListener('input', () => {
+        savePrefs();
+        // Reavalia imediatamente quem está no topo se o IGN mudar
+        for (const item of state.items.values()) {
+          recomputeUserPosition(item, false);
+        }
+        renderTable();
+      });
+    });
+
+    function recomputeUserPosition(item, triggerAlarmOnDrop) {
+      const userIgn = inputIgn.value.trim().toLowerCase();
+      const topBuyerObj = item.buy[0] || null;
+      const topBuyerName = topBuyerObj ? topBuyerObj.buyer : '';
+      const topBid = topBuyerObj ? topBuyerObj.platinum : 0;
+
+      const wasTop = state.greenSlugs.has(item.slug);
+      const isNowTop = Boolean(userIgn && topBuyerName && topBuyerName.toLowerCase() === userIgn);
+
+      if (isNowTop) {
+        state.greenSlugs.add(item.slug);
+      } else {
+        state.greenSlugs.delete(item.slug);
+        if (wasTop && triggerAlarmOnDrop) {
+          showOutbidAlert(item, topBuyerName || 'Outro jogador', topBid);
+        }
+      }
+
+      item.isUserTop = isNowTop;
+      item.topBid = topBid;
+      item.topBuyer = topBuyerName || 'Sem WTB';
+
+      // Cálculo do Lance Forte (+5p acima do maior WTB atual, respeitando piso na média WTB 7d)
+      if (isNowTop) {
+        item.strongBid = topBid;
+      } else if (topBid > 0) {
+        item.strongBid = Math.max(topBid + 5, (item.stats.avgWtb7d || 0) + 1);
+      } else {
+        item.strongBid = Math.max(15, item.stats.avgWtb7d || 20);
+      }
+
+      // Preço realista de revenda (-1p abaixo da média/mediana de venda dos últimos 7 dias)
+      const refSale = item.stats.weightedAvgSale7d || item.stats.medianSale7d || 0;
+      item.estResale = refSale > 1 ? Math.round(refSale) - 1 : 0;
+      item.estProfit = item.estResale > 0 ? item.estResale - item.strongBid : 0;
+    }
+
+    function processTickData(modMeta, payload) {
+      const prev = state.items.get(modMeta.slug);
+      const item = {
+        slug: modMeta.slug,
+        name: modMeta.name,
+        rank: modMeta.rank,
+        buy: payload.buy || [],
+        sell: payload.sell || [],
+        stats: payload.stats || {},
+        updatedAt: Date.now(),
+        changedFields: new Set()
+      };
+
+      recomputeUserPosition(item, true);
+
+      if (prev) {
+        if (prev.topBid !== item.topBid) item.changedFields.add('topBid');
+        if (prev.strongBid !== item.strongBid) item.changedFields.add('strongBid');
+        if (prev.estProfit !== item.estProfit) item.changedFields.add('estProfit');
+        if (prev.stats?.latestSalePrice !== item.stats?.latestSalePrice) item.changedFields.add('latestSale');
+        if (prev.stats?.weeklyVolume !== item.stats?.weeklyVolume) item.changedFields.add('volume');
+      } else {
+        item.changedFields.add('new');
+      }
+
+      state.items.set(modMeta.slug, item);
+      renderTable();
+    }
+
+    function renderTable() {
+      const tbody = document.getElementById('marketBody');
+      const minProfit = Number(inputMinProfit.value) || 15;
+      const minVol = Number(inputMinVol.value) || 0;
+      const minPrice = Number(inputMinPrice.value) || 0;
+      const showAll = chkShowAll.checked;
+
+      const allItems = Array.from(state.items.values());
+      document.getElementById('countLoaded').textContent = `${allItems.length}/${WATCHLIST.length}`;
+      document.getElementById('countGreen').textContent = state.greenSlugs.size;
+
+      const filtered = allItems.filter((item) => {
+        // Linhas verdes (onde você já está no topo) nunca são escondidas pelos filtros
+        if (item.isUserTop || showAll) return true;
+
+        const vol = Number(item.stats.weeklyVolume || 0);
+        const avgSale = Number(item.stats.weightedAvgSale7d || item.stats.medianSale7d || 0);
+        return vol >= minVol && avgSale >= minPrice && item.estProfit >= minProfit;
+      });
+
+      // Ordenação: 1º Suas linhas verdes no topo, 2º Maior lucro líquido estimado
+      filtered.sort((a, b) => {
+        if (a.isUserTop !== b.isUserTop) return a.isUserTop ? -1 : 1;
+        return b.estProfit - a.estProfit;
+      });
+
+      document.getElementById('countVisible').textContent = filtered.length;
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="8" class="empty-state">
+              ${allItems.length < WATCHLIST.length
+                ? `Varrendo os 34 mods maximizados (${allItems.length}/${WATCHLIST.length} carregados)... Aguarde oportunidades com ≥ ${minVol} vendas/sem, ≥ ${minPrice}p e lucro ≥ ${minProfit}p.`
+                : `Nenhum mod atingiu ≥ ${minVol} vendas/sem, ≥ ${minPrice}p e lucro ≥ ${minProfit}p agora. Marque "Exibir todos os 34 mods" para inspecionar a tabela completa.`}
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map((item) => {
+        const isRecent = Date.now() - item.updatedAt < 900;
+        const flash = (field) => (isRecent && item.changedFields.has(field) ? 'cell-updated' : '');
+
+        // Regra de cor da coluna exclusiva de lucro: 15-20p = Amarelo, 21p+ = Laranja
+        let profitClass = 'profit-muted';
+        if (item.estProfit >= 21) {
+          profitClass = 'profit-orange';
+        } else if (item.estProfit >= 15) {
+          profitClass = 'profit-yellow';
+        }
+
+        const rowClasses = [
+          item.isUserTop ? 'user-is-top' : '',
+          state.outbidSlugs.has(item.slug) ? 'outbid-flash' : ''
+        ].filter(Boolean).join(' ');
+
+        const marketUrl = `https://warframe.market/items/${item.slug}`;
+
+        return `
+          <tr class="${rowClasses}">
+            <td>
+              <div class="mod-cell">
+                <div class="mod-title-group">
+                  <span class="mod-name">${item.name}</span>
+                  <span class="rank-badge">R${item.rank}</span>
+                  ${item.isUserTop ? '<span class="top-owner-badge">VOCÊ #1</span>' : ''}
+                </div>
+                <div class="mod-links">
+                  <button type="button" class="link-chip chart-link" data-slug="${item.slug}" title="Abrir gráfico diário em colunas (Popup)">
+                    Gráfico 7d
+                  </button>
+                  <a class="link-chip" href="${marketUrl}" target="_blank" rel="noopener noreferrer" title="Abrir página do mod no Warframe Market">
+                    Market &nearr;
+                  </a>
+                </div>
+              </div>
+            </td>
+
+            <td class="mono ${flash('volume')}">
+              <strong>${item.stats.weeklyVolume || 0}</strong> un.
+              <span class="sub-info">~${Math.round(((item.stats.weeklyVolume || 0) / 7) * 10) / 10}/dia</span>
+            </td>
+
+            <td class="mono">
+              <strong>${Math.round(item.stats.weightedAvgSale7d || item.stats.medianSale7d || 0)}p</strong>
+              <span class="sub-info">Mín ${item.stats.min7d || 0}p • Máx ${item.stats.max7d || 0}p</span>
+            </td>
+
+            <td class="mono ${flash('latestSale')}">
+              <strong>${item.stats.latestSalePrice ? item.stats.latestSalePrice + 'p' : '-'}</strong>
+            </td>
+
+            <td class="mono">
+              <strong>${item.stats.avgWtb7d ? item.stats.avgWtb7d + 'p' : '-'}</strong>
+            </td>
+
+            <td class="mono ${flash('topBid')}">
+              <strong>${item.topBid > 0 ? item.topBid + 'p' : 'Sem WTB'}</strong>
+              <span class="sub-info">${item.topBuyer}</span>
+            </td>
+
+            <td class="${flash('strongBid')}">
+              <span class="strong-bid-val">${item.strongBid}p</span>
+              <span class="sub-info">${item.isUserTop ? 'Seu lance ativo' : (item.topBid > 0 ? `+${item.strongBid - item.topBid}p sobre topo` : 'Abertura')}</span>
+            </td>
+
+            <td class="${flash('estProfit')}">
+              <div class="profit-pill ${profitClass}">
+                <span>${item.estProfit >= 0 ? '+' + item.estProfit + 'p' : item.estProfit + 'p'}</span>
+                <small>Revenda ~${item.estResale}p</small>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Delegação de clique para abrir o POPUP do gráfico em colunas por dia
+    document.getElementById('marketBody').addEventListener('click', (e) => {
+      const btn = e.target.closest('.chart-link');
+      if (!btn) return;
+      const slug = btn.getAttribute('data-slug');
+      const item = state.items.get(slug);
+      if (item) openHistoryPopup(item);
+    });
+
+    function openHistoryPopup(item) {
+      const modal = document.getElementById('historyModal');
+      document.getElementById('modalModName').innerHTML = `${item.name} <span class="rank-badge">R${item.rank}</span>`;
+      document.getElementById('modalModSub').textContent = `Histórico diário de preço médio nos últimos 7 dias • ${item.slug}`;
+      document.getElementById('modalMarketLink').href = `https://warframe.market/items/${item.slug}`;
+
+      document.getElementById('kpiVol7d').textContent = `${item.stats.weeklyVolume || 0} un.`;
+      document.getElementById('kpiAvgSale').textContent = `${Math.round(item.stats.weightedAvgSale7d || 0)}p`;
+      document.getElementById('kpiAvgWtb').textContent = `${item.stats.avgWtb7d || 0}p`;
+      document.getElementById('kpiRange').textContent = `${item.stats.min7d || 0}p – ${item.stats.max7d || 0}p`;
+
+      const grid = document.getElementById('dailyColumnsGrid');
+      const daily = Array.isArray(item.stats.daily) ? item.stats.daily : [];
+
+      if (daily.length === 0) {
+        grid.innerHTML = `<div style="grid-column: 1 / -1; text-align:center; color:var(--prime-slate); padding-bottom:70px;">Sem dados diários suficientes nos últimos 7 dias para este Rank.</div>`;
+      } else {
+        const maxVal = Math.max(...daily.map((d) => Number(d.avgPrice || 0)), 1);
+        grid.innerHTML = daily.map((d) => {
+          const avg = Math.round(Number(d.avgPrice || 0));
+          const pct = Math.max(8, Math.round((avg / maxVal) * 100));
+          const parts = String(d.date || '').split('-');
+          const labelDate = parts.length === 3 ? `${parts[2]}/${parts[1]}` : d.date;
+
+          return `
+            <div class="col-item" title="Data: ${d.date} | Média: ${avg}p | Mín: ${d.minPrice}p | Máx: ${d.maxPrice}p | Vendas: ${d.volume}">
+              <span class="col-val">${avg}p</span>
+              <div class="col-bar" style="height: ${pct}%;"></div>
+              <div class="col-meta">
+                <span class="col-date">${labelDate}</span>
+                <span class="col-vol">${d.volume} un.</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      modal.classList.add('open');
+    }
+
+    function closeHistoryPopup() {
+      document.getElementById('historyModal').classList.remove('open');
+    }
+
+    document.getElementById('btnCloseModal').addEventListener('click', closeHistoryPopup);
+    document.getElementById('historyModal').addEventListener('click', (e) => {
+      if (e.target.id === 'historyModal') closeHistoryPopup();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeHistoryPopup();
+    });
+
+    // Escolha do próximo mod com prioridade intercalada para linhas verdes (vigia rápido de Outbid)
+    function pickNextMod() {
+      const greenList = WATCHLIST.filter((m) => state.greenSlugs.has(m.slug));
+
+      if (greenList.length > 0 && state.ticksSinceGreenCheck >= 3) {
+        state.ticksSinceGreenCheck = 0;
+        const mod = greenList[state.greenCursor % greenList.length];
+        state.greenCursor = (state.greenCursor + 1) % greenList.length;
+        return { mod, priority: true };
+      }
+
+      state.ticksSinceGreenCheck++;
+      const mod = WATCHLIST[state.normalCursor % WATCHLIST.length];
+      state.normalCursor = (state.normalCursor + 1) % WATCHLIST.length;
+      return { mod, priority: false };
+    }
+
+    let loopRunning = false;
+
+    async function runScannerLoop() {
+      if (loopRunning) return;
+      loopRunning = true;
+
+      while (state.scanning) {
+        const { mod, priority } = pickNextMod();
+        const statusEl = document.getElementById('scanStatus');
+        statusEl.textContent = `${priority ? '[VIGIA TOPO]' : 'Lendo'} ${mod.name} (R${mod.rank})...`;
+
+        try {
+          const res = await fetch(`/api/market-tick/${mod.slug}?rank=${mod.rank}`);
+          if (res.ok) {
+            const data = await res.json();
+            processTickData(mod, data);
+          } else if (res.status === 429) {
+            statusEl.textContent = 'Pausa breve (limite API)...';
+            await new Promise((r) => setTimeout(r, 3200));
+          }
+        } catch (_) {
+          statusEl.textContent = 'Reconectando...';
+        }
+
+        // Intervalo calibrado para rodar fluido sem estourar o limite da API
+        await new Promise((r) => setTimeout(r, 420));
+      }
+
+      loopRunning = false;
+    }
+
+    // Inicia automaticamente ao abrir a página
+    runScannerLoop();
+  </script>
+</body>
+</html>
